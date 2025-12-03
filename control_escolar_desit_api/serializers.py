@@ -33,3 +33,8 @@ class MaestroSerializer(serializers.ModelSerializer):
     class Meta:
         model = Maestros
         fields = "__all__"
+
+class MateriaSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Materias
+        fields = "__all__"

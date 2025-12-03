@@ -9,3 +9,17 @@ class AdministradoresAdmin(admin.ModelAdmin):
     list_display = ("id", "user", "creation", "update")
     search_fields = ("user__username", "user__email", "user__first_name", "user__last_name")
 
+@admin.register(Alumnos)
+class AlumnosAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "matricula", "creation", "update")
+    search_fields = ("user__username", "user__email", "user__first_name", "user__last_name", "matricula")
+
+@admin.register(Maestros)
+class MaestrosAdmin(admin.ModelAdmin):
+    list_display = ("id", "user", "clave_maestro", "creation", "update")
+    search_fields = ("user__username", "user__email", "user__first_name", "user__last_name", "clave_maestro")
+
+@admin.register(Materias)
+class MateriasAdmin(admin.ModelAdmin):
+    list_display = ("id", "nrc", "nombre_materia", "maestro", "creation", "update")
+    search_fields = ("nrc", "nombre_materia", "maestro__user__username", "maestro__clave_maestro")

@@ -8,6 +8,7 @@ from rest_framework import generics
 from rest_framework import status
 from rest_framework.response import Response
 from django.contrib.auth.models import Group
+from django.shortcuts import get_object_or_404
 
 class AlumnoAll(generics.CreateAPIView):
     permission_classes = (permissions.IsAuthenticated,)
@@ -17,6 +18,20 @@ class AlumnoAll(generics.CreateAPIView):
         return Response(lista, 200)
 
 class AlumnoView(generics.CreateAPIView):
+    # Permisos por metodo (sobreescribe el comportamiento por defecto)
+    # Verifica que el usuario este autenticado para GEt, PUT, DELETE
+    def get_permissions(self):
+        if self.request.method in ['GET', 'PUT', 'DELETE']:
+            return [permissions.IsAuthenticated()]
+        return [] # POST no necesita autenticación
+    
+    # Obtener un alumno por su ID
+    def get(self, request, *args, **kwargs):
+        alumno = get_object_or_404(Alumnos, id = request.GET.get("id"))
+        alumno = AlumnoSerializer(alumno, many = False).data
+        # Si todo es correcto, devolver los datos del alumno
+        return Response(alumno, 200)
+    
     # Registrar un nuevo alumno
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -65,4 +80,52 @@ class AlumnoView(generics.CreateAPIView):
             return Response({"alumno_created_id": alumno.id}, 201)
 
         return Response(user.errors, status=status.HTTP_400_BAD_REQUEST)
+    
+    #editar alumno
+    @transaction.atomic
+    def put(self, request, *args, **kwargs):
+        alumno = get_object_or_404(Alumnos, id=request.data["id"])
+
+        #Actualizar datos del alumno
+        alumno.matricula = request.data["matricula"]
+        alumno.curp = request.data["curp"].upper()
+        alumno.rfc = request.data["rfc"].upper()
+        alumno.edad = request.data["edad"]
+        alumno.telefono = request.data["telefono"]
+        alumno.ocupacion = request.data["ocupacion"]
+        alumno.fecha_nacimiento = request.data["fecha_nacimiento"]
+        alumno.save()
+
+        #actualizar datos del usuario base
+        user = alumno.user
+        user.first_name = request.data["first_name"]
+        user.last_name = request.data["last_name"]
+        user.save()
+
+        return Response({"message": "Alumno actualizado correctamente", "alumno": AlumnoSerializer(alumno).data}, 200)
+    
+    #eliminar alumno (borrar de la base de datos)
+    @transaction.atomic
+    def delete(self, request, *args, **kwargs):
+        alumno = get_object_or_404(Alumnos, id=request.GET.get("id"))
+        try:
+            alumno.user.delete()
+            return Response({"details": "Alumno eliminado correctamente"}, 200)
+        except Exception as e:
+            return Response({"details": "Error al eliminar el alumno: " + str(e)}, 400)
+        
+    # Eliminar alumno (desactivar)
+    #@transaction.atomic
+    #def delete(self, request, *args, **kwargs):
+    #    id_alumno = kwargs.get("id_alumno", None)
+    #    if id_alumno:
+    #        try:
+    #            alumno = Alumnos.objects.get(id=id_alumno)
+    #            user = alumno.user
+    #            user.is_active = 0
+    #            user.save()
+    #            return Response({"message": "Alumno con ID "+str(id_alumno)+" eliminado correctamente")}, 200)
+    #        except Alumnos.DoesNotExist:
+    #            return Response({"message": "Alumno con ID "+str(id_alumno)+" no encontrado"}, 404)
+    #    return Response({"message": "ID de alumno no proporcionado"}, 400)
 

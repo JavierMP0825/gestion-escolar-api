@@ -26,18 +26,19 @@ class MaestroAll(generics.CreateAPIView):
         return Response(lista, 200)
 
 class MaestroView(generics.CreateAPIView):
+    # Permisos por metodo (sobreescribe el comportamiento por defecto)
+    # Verifica que el usuario este autenticado para GEt, PUT, DELETE
+    def get_permissions(self):
+        if self.request.method in ['GET', 'PUT', 'DELETE']:
+            return [permissions.IsAuthenticated()]
+        return [] # POST no necesita autenticación
+
     # Obtener un maestro por ID
     def get(self, request, *args, **kwargs):
         maestro = get_object_or_404(Maestros, id=request.GET.get("id"))
-        maestro = MaestroSerializer(maestro).data
-
-        # Convertir JSON string a lista
-        try:
-            maestro["materias_json"] = json.loads(maestro.get("materias_json"))
-        except Exception:
-            maestro["materias_json"] = []
-
+        maestro = MaestroSerializer(maestro, many = False).data
         return Response(maestro, 200)
+    
     # Registrar un nuevo maestro
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -71,13 +72,12 @@ class MaestroView(generics.CreateAPIView):
             # Almacenar los datos adicionales del maestro
             maestro = Maestros.objects.create(
                 user=user,
-                clave_maestro=request.data['id_trabajador'],
+                clave_maestro=request.data['clave_maestro'],
                 telefono=request.data.get('telefono', ''),
-                edad=request.data.get('edad', None),
                 rfc=request.data.get('rfc', '').upper(),
                 cubiculo=request.data.get('cubiculo', ''),
                 area_investigacion=request.data.get('area_investigacion', ''),
-                materias_json=request.data.get('materias_json', []),
+                materias_json=json.dumps(request.data.get('materias_json', [])),
                 fecha_nacimiento=request.data.get('fecha_nacimiento', '')
             )
             return Response({"maestro_created_id": maestro.id}, 201)
@@ -87,13 +87,11 @@ class MaestroView(generics.CreateAPIView):
     # Editar maestro
     @transaction.atomic
     def put(self, request, *args, **kwargs):
-
         maestro = get_object_or_404(Maestros, id=request.data["id"])
 
         #Actualizar datos del maestro
-        maestro.clave_maestro = request.data["id_trabajador"]
+        maestro.clave_maestro = request.data["clave_maestro"]
         maestro.telefono = request.data.get("telefono", "")
-        maestro.edad = request.data.get("edad", None)
         maestro.rfc = request.data.get("rfc", "").upper()
         maestro.cubiculo = request.data.get("cubiculo", "")
         maestro.area_investigacion = request.data.get("area_investigacion", "")
@@ -109,4 +107,29 @@ class MaestroView(generics.CreateAPIView):
         user.last_name = request.data["last_name"]
         user.save()
 
-        return Response({"message": "Maestro actualizado correctamente"}, 200)
+        return Response({"message": "Maestro actualizado correctamente", "maestro": MaestroSerializer(maestro).data}, 200)
+    
+    #eliminar maestro (borrar de la base de datos)
+    @transaction.atomic
+    def delete(self, request, *args, **kwargs):
+        maestro = get_object_or_404(Maestros, id=request.GET.get("id"))
+        try:
+            maestro.user.delete()
+            return Response({"details": "Maestro eliminado correctamente"}, 200)
+        except Exception as e:
+            return Response({"details": "Error al eliminar el maestro: " + str(e)}, 400)
+        
+    # Eliminar maestro (desactivar)
+    #@transaction.atomic
+    #def delete(self, request, *args, **kwargs):
+    #    id_maestro = kwargs.get("id_maestro", None)
+    #    if id_maestro:
+    #        try:
+    #            maestro = Maestros.objects.get(id=id_maestro)
+    #            user = maestro.user
+    #            user.is_active = 0
+    #            user.save()
+    #            return Response({"message": "Maestro con ID "+str(id_maestro)+" eliminado correctamente")}, 200)
+    #        except Maestros.DoesNotExist:
+    #            return Response({"message": "Maestro con ID "+str(id_maestro)+" no encontrado"}, 404)
+    #    return Response({"message": "ID de maestro no proporcionado"}, 400)

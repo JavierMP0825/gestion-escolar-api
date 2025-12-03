@@ -9,6 +9,7 @@ from rest_framework import status
 from rest_framework.response import Response
 from django.contrib.auth.models import Group
 from django.shortcuts import get_object_or_404
+import json
 
 class AdminAll(generics.CreateAPIView):
     permission_classes = (permissions.IsAuthenticated,)
@@ -18,13 +19,20 @@ class AdminAll(generics.CreateAPIView):
         return Response(lista, 200)
 
 class AdminView(generics.CreateAPIView):
+    # Permisos por metodo (sobreescribe el comportamiento por defecto)
+    # Verifica que el usuario este autenticado para GEt, PUT, DELETE
+    def get_permissions(self):
+        if self.request.method in ['GET', 'PUT', 'DELETE']:
+            return [permissions.IsAuthenticated()]
+        return [] # POST no necesita autenticación
+
     #Obtener un administrador por su ID
-    permission_classes = (permissions.IsAuthenticated,)
     def get(self, request, *args, **kwargs):
         admin = get_object_or_404(Administradores, id = request.GET.get("id"))
         admin = AdminSerializer(admin).data
         #Si todo es correcto, devolver los datos del administradors
         return Response(admin, 200)
+        
     #Registrar un nuevo administrador
     @transaction.atomic
     def post(self, request, *args, **kwargs):
@@ -78,7 +86,6 @@ class AdminView(generics.CreateAPIView):
     #Editar un administrador existente
     @transaction.atomic
     def put(self, request, *args, **kwargs):
-        permission_classes = (permissions.IsAuthenticated,)
         #Obtener el administrador a editar
         admin = get_object_or_404(Administradores, id=request.data['id'])
         admin.clave_admin = request.data['clave_admin']
@@ -93,4 +100,61 @@ class AdminView(generics.CreateAPIView):
         user.first_name = request.data['first_name']
         user.last_name = request.data['last_name']
         user.save()
-        return Response({"message": "Administrador actualizado correctamente"}, 200)
+        return Response({"message": "Administrador actualizado correctamente", "admin": AdminSerializer(admin).data}, 200)
+    
+    #Eliminar un administrador
+    @transaction.atomic
+    def delete(self, request, *args, **kwargs):
+        admin = get_object_or_404(Administradores, id=request.GET.get('id'))
+        try:
+            admin.user.delete()
+            return Response({"detail": "Administrador eliminado correctamente."}, 200)
+        except Exception as e:
+            return Response({"detail": "Error al eliminar el administrador: " + str(e)}, 400)
+        
+    #eliminar administrador (desactivar su usuario)
+    #@transaction.atomic
+    #def patch(self, request, *args, **kwargs):
+    #    id_admin = kwargs.get("id_admin", None)
+    #    if id_admin:
+    #        try:
+    #            admin = User.objects.get(id=id_admin)
+    #            user = admin.user
+    #            user.is_active = 0
+    #            user.save()
+    #            return Response({"message": "Administrador con ID "+ str(id_admin) +" eliminado correctamente."}, 200)
+    #        except Administradores.DoesNotExist:
+    #            return Response({"message": "Administrador con ID "+ str(id_admin) +" no encontrado."}, 404)
+    #    return Response({"message": "ID de administrador no proporcionado."}, 400)
+
+class TotalUsers(generics.CreateAPIView):
+    permission_classes = (permissions.IsAuthenticated,)
+    def get(self, request, *args, **kwargs):
+        # total de administradores 
+        admin_qs = Administradores.objects.filter(user__is_active=True)
+        total_admins = admin_qs.count()
+
+        # total de maestros
+        maestro_qs = Maestros.objects.filter(user__is_active=True)
+        lista_maestros = MaestroSerializer(maestro_qs, many=True).data
+
+        #convertir materias_json solo si hay maestros
+        for maestro in lista_maestros:
+            try:
+                maestro['materias_json'] = json.loads(maestro['materias_json'])
+            except Exception:
+                maestro['materias_json'] = []
+        
+        total_maestros = maestro_qs.count()
+
+        # total de alumnos
+        alumno_qs = Alumnos.objects.filter(user__is_active=True)
+        total_alumnos = alumno_qs.count()
+
+        #respuesta
+        return Response({
+            "admins": total_admins,
+            "maestros": total_maestros,
+            "alumnos": total_alumnos
+        }, status=200)
+    
