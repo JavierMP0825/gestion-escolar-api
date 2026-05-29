@@ -1,4 +1,4 @@
-from control_escolar_desit_api.models import *
+from gestion_escolar_api.models import *
 import json
 import requests
 import datetime

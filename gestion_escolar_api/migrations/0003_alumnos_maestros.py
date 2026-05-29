@@ -8,7 +8,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('control_escolar_desit_api', '0002_adminstradores_delete_profiles'),
+        ('gestion_escolar_api', '0002_adminstradores_delete_profiles'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 
@@ -31,7 +31,7 @@ class Migration(migrations.Migration):
             name='Maestros',
             fields=[
                 ('id', models.BigAutoField(primary_key=True, serialize=False)),
-                ('clave_maestro', models.CharField(max_length=50, unique=True)),
+                ('id_trabajador', models.CharField(max_length=50, unique=True)),
                 ('telefono', models.CharField(blank=True, max_length=15, null=True)),
                 ('edad', models.IntegerField(blank=True, null=True)),
                 ('area', models.CharField(blank=True, max_length=255, null=True)),

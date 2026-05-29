@@ -21,6 +21,8 @@ class Administradores(models.Model):
     telefono = models.CharField(max_length=255, null=True, blank=True)
     rfc = models.CharField(max_length=255, null=True, blank=True)
     edad = models.IntegerField(null=True, blank=True)
+    categoria = models.CharField(max_length=255, null=True, blank=True)
+    grado_academico = models.CharField(max_length=255, null=True, blank=True)
     ocupacion = models.CharField(max_length=255, null=True, blank=True)
     creation = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     update = models.DateTimeField(null=True, blank=True)
@@ -38,6 +40,8 @@ class Alumnos(models.Model):
     curp = models.CharField(max_length=255, null=True, blank=True)
     rfc = models.CharField(max_length=255, null=True, blank=True)
     fecha_nacimiento = models.CharField(max_length=255, null=True, blank=True)
+    direccion = models.CharField(max_length=255, null=True, blank=True)
+    sexo = models.CharField(max_length=255, null=True, blank=True)
     ocupacion = models.CharField(max_length=255, null=True, blank=True)
     creation = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     update = models.DateTimeField(null=True, blank=True)
@@ -49,34 +53,18 @@ class Alumnos(models.Model):
 class Maestros(models.Model):
     id = models.BigAutoField(primary_key=True)
     user = models.ForeignKey(User, on_delete=models.CASCADE, null=True, blank=True, default=None)
-    clave_maestro = models.CharField(max_length=255, unique=True)
+    id_trabajador = models.CharField(max_length=255, unique=True)
     telefono = models.CharField(max_length=255, null=True, blank=True)
     edad = models.IntegerField(null=True, blank=True)
     rfc = models.CharField(max_length=255, null=True, blank=True)
     cubiculo = models.CharField(max_length=255, null=True, blank=True)
     area_investigacion = models.CharField(max_length=255, null=True, blank=True)
     materias_json = models.JSONField(default=list, blank=True)
+    campus_json = models.JSONField(default=list, blank=True)
     fecha_nacimiento = models.CharField(max_length=255, null=True, blank=True)
+    sueldo = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
     creation = models.DateTimeField(auto_now_add=True, null=True, blank=True)
     update = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
-        return "Perfil del Maestro: " + self.user.first_name + " " + self.user.last_name + " (" + self.clave_maestro + ")"
-    
-class Materias(models.Model):
-    id = models.BigAutoField(primary_key=True)
-    nrc = models.CharField(max_length=255, unique=True)
-    nombre_materia = models.CharField(max_length=255, unique=True)
-    section = models.CharField(max_length=255, null=True, blank=True)
-    dias_json = models.JSONField(default=list, blank=True)
-    hora_inicio = models.TimeField(null=True, blank=True)
-    hora_fin = models.TimeField(null=True, blank=True)
-    salon = models.CharField(max_length=255, null=True, blank=True)
-    programa_educativo = models.CharField(max_length=255, null=True, blank=True)
-    maestro = models.ForeignKey(Maestros, on_delete=models.CASCADE, null=True, blank=True, default=None)
-    creditos = models.IntegerField(null=True, blank=True)
-    creation = models.DateTimeField(auto_now_add=True, null=True, blank=True)
-    update = models.DateTimeField(null=True, blank=True)
-
-    def __str__(self):
-        return "Materia" + self.nombre_materia
+        return "Perfil del Maestro: " + self.user.first_name + " " + self.user.last_name + " (" + self.id_trabajador + ")"

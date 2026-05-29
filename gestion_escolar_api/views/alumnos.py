@@ -1,14 +1,15 @@
 from django.db.models import *
 from django.db import transaction
-from control_escolar_desit_api.serializers import UserSerializer
-from control_escolar_desit_api.serializers import *
-from control_escolar_desit_api.models import *
+from gestion_escolar_api.serializers import UserSerializer
+from gestion_escolar_api.serializers import *
+from gestion_escolar_api.models import *
 from rest_framework import permissions
 from rest_framework import generics
 from rest_framework import status
 from rest_framework.response import Response
 from django.contrib.auth.models import Group
 from django.shortcuts import get_object_or_404
+import json
 
 class AlumnoAll(generics.CreateAPIView):
     permission_classes = (permissions.IsAuthenticated,)
@@ -73,7 +74,9 @@ class AlumnoView(generics.CreateAPIView):
                                             edad=request.data['edad'],
                                             telefono=request.data['telefono'],
                                             ocupacion=request.data['ocupacion'],
-                                            fecha_nacimiento=request.data['fecha_nacimiento']
+                                            fecha_nacimiento=request.data['fecha_nacimiento'],
+                                            direccion=request.data['direccion'],
+                                            sexo=request.data['sexo']
             )
             alumno.save()
 
@@ -94,6 +97,8 @@ class AlumnoView(generics.CreateAPIView):
         alumno.telefono = request.data["telefono"]
         alumno.ocupacion = request.data["ocupacion"]
         alumno.fecha_nacimiento = request.data["fecha_nacimiento"]
+        alumno.direccion = request.data["direccion"]
+        alumno.sexo = request.data["sexo"]
         alumno.save()
 
         #actualizar datos del usuario base

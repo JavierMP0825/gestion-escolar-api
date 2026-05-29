@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('control_escolar_desit_api', '0005_rename_area_maestros_area_investigacion_and_more'),
+        ('gestion_escolar_api', '0005_rename_area_maestros_area_investigacion_and_more'),
     ]
 
     operations = [
@@ -42,7 +42,7 @@ class Migration(migrations.Migration):
         ),
         migrations.AlterField(
             model_name='maestros',
-            name='clave_maestro',
+            name='id_trabajador',
             field=models.CharField(max_length=255, unique=True),
         ),
         migrations.AlterField(

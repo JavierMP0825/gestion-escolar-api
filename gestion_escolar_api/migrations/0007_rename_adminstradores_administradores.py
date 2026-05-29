@@ -7,7 +7,7 @@ from django.db import migrations
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('control_escolar_desit_api', '0006_alter_alumnos_curp_alter_alumnos_fecha_nacimiento_and_more'),
+        ('gestion_escolar_api', '0006_alter_alumnos_curp_alter_alumnos_fecha_nacimiento_and_more'),
         migrations.swappable_dependency(settings.AUTH_USER_MODEL),
     ]
 

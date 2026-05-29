@@ -1,9 +1,9 @@
 import json
 from django.db.models import *
 from django.db import transaction
-from control_escolar_desit_api.serializers import UserSerializer
-from control_escolar_desit_api.serializers import *
-from control_escolar_desit_api.models import *
+from gestion_escolar_api.serializers import UserSerializer
+from gestion_escolar_api.serializers import *
+from gestion_escolar_api.models import *
 from rest_framework import permissions
 from rest_framework import generics
 from rest_framework import status
@@ -33,11 +33,25 @@ class MaestroView(generics.CreateAPIView):
             return [permissions.IsAuthenticated()]
         return [] # POST no necesita autenticación
 
-    # Obtener un maestro por ID
+    #Obtener un maestro por su ID
     def get(self, request, *args, **kwargs):
-        maestro = get_object_or_404(Maestros, id=request.GET.get("id"))
-        maestro = MaestroSerializer(maestro, many = False).data
-        return Response(maestro, 200)
+        maestro = Maestros.objects.filter(id=request.GET.get("id"), user__is_active=1).first()
+
+        if not maestro:
+            return Response({"message": "Maestro con ID {request.GET.get('id')} no encontrado."},
+                status=status.HTTP_404_NOT_FOUND
+            )
+
+        data = MaestroSerializer(maestro).data
+
+        try:
+            data['materias_json'] = json.loads(data['materias_json'])
+            data['campus_json'] = json.loads(data['campus_json'])
+        except Exception:
+            data['materias_json'] = []
+            data['campus_json'] = []
+
+        return Response(data, status=status.HTTP_200_OK)
     
     # Registrar un nuevo maestro
     @transaction.atomic
@@ -46,7 +60,7 @@ class MaestroView(generics.CreateAPIView):
         user = UserSerializer(data=request.data)
         if user.is_valid():
             # Grabar datos del usuario base
-            role = request.data['rol']
+            role = request.data['role']
             first_name = request.data['first_name']
             last_name = request.data['last_name']
             email = request.data['email']
@@ -72,13 +86,15 @@ class MaestroView(generics.CreateAPIView):
             # Almacenar los datos adicionales del maestro
             maestro = Maestros.objects.create(
                 user=user,
-                clave_maestro=request.data['clave_maestro'],
+                id_trabajador=request.data['id_trabajador'],
                 telefono=request.data.get('telefono', ''),
                 rfc=request.data.get('rfc', '').upper(),
                 cubiculo=request.data.get('cubiculo', ''),
                 area_investigacion=request.data.get('area_investigacion', ''),
                 materias_json=json.dumps(request.data.get('materias_json', [])),
-                fecha_nacimiento=request.data.get('fecha_nacimiento', '')
+                fecha_nacimiento=request.data.get('fecha_nacimiento', ''),
+                sueldo=request.data.get('sueldo', None),
+                campus_json=json.dumps(request.data.get('campus_json', []))
             )
             return Response({"maestro_created_id": maestro.id}, 201)
 
@@ -90,7 +106,7 @@ class MaestroView(generics.CreateAPIView):
         maestro = get_object_or_404(Maestros, id=request.data["id"])
 
         #Actualizar datos del maestro
-        maestro.clave_maestro = request.data["clave_maestro"]
+        maestro.id_trabajador = request.data["id_trabajador"]
         maestro.telefono = request.data.get("telefono", "")
         maestro.rfc = request.data.get("rfc", "").upper()
         maestro.cubiculo = request.data.get("cubiculo", "")
@@ -98,6 +114,8 @@ class MaestroView(generics.CreateAPIView):
         maestro.fecha_nacimiento = request.data.get("fecha_nacimiento", "")
         materias_json = request.data.get("materias_json", [])
         maestro.materias_json = json.dumps(materias_json)
+        maestro.campus_json = json.dumps(request.data.get("campus_json", []))
+        maestro.sueldo = request.data.get("sueldo", None)
 
         maestro.save()
 

@@ -6,7 +6,7 @@ from django.db import migrations, models
 class Migration(migrations.Migration):
 
     dependencies = [
-        ('control_escolar_desit_api', '0003_alumnos_maestros'),
+        ('gestion_escolar_api', '0003_alumnos_maestros'),
     ]
 
     operations = [

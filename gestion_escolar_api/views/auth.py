@@ -1,6 +1,6 @@
 from django.db.models import *
-from control_escolar_desit_api.serializers import *
-from control_escolar_desit_api.models import *
+from gestion_escolar_api.serializers import *
+from gestion_escolar_api.models import *
 from rest_framework import permissions
 from rest_framework import generics
 from rest_framework import status
@@ -32,17 +32,17 @@ class CustomAuthToken(ObtainAuthToken):
             token, created = Token.objects.get_or_create(user=user)
 
             # Verifaicar que tipo de usuario quiere iniciar sesion
-            if role_names == 'alumnos':
+            if role_names == 'alumno':
                 alumno = Alumnos.objects.filter(user=user).first()
                 alumno = AlumnoSerializer(alumno).data
                 alumno["token"] = token.key
-                alumno["role"] = "alumnos"
+                alumno["role"] = "alumno"
                 return Response(alumno, 200)
-            if role_names == 'maestros':
+            if role_names == 'maestro':
                 maestro = Maestros.objects.filter(user=user).first()
                 maestro = MaestroSerializer(maestro).data
                 maestro["token"] = token.key
-                maestro["role"] = "maestros"
+                maestro["role"] = "maestro"
                 return Response(maestro, 200)
             if role_names == 'administrador':
                 user = UserSerializer(user, many=False).data
